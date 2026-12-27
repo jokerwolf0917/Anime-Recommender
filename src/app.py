@@ -223,7 +223,7 @@ def show_error(message: str, exc: Exception):
 st.set_page_config(page_title="Anime Recommender - Hybrid (Two-stage) Demo", layout="wide")
 
 st.title("Anime Recommender - Hybrid (Two-stage) Demo")
-st.caption("Place the Kaggle dataset under ./data and get Top-N recommendations.")
+st.caption("Try the synthetic demo, or place the Kaggle dataset under ./data for full recommendations.")
 
 with st.sidebar:
     st.header("Configuration")
@@ -243,6 +243,9 @@ with st.sidebar:
 data_ok = True
 try:
     anime_df, syn_df, ratings_df = load_datasets(anime_path, synopsis_path, ratings_path)
+except FileNotFoundError:
+    # Missing optional CSVs are expected when running the synthetic demo.
+    data_ok = False
 except Exception as exc:
     data_ok = False
     show_error(
@@ -337,8 +340,8 @@ if data_ok:
             show_error("Failed to generate recommendations.", exc)
 else:
     st.info(
-        "Toy demo mode: using a tiny synthetic dataset. "
-        "For full functionality, provide Kaggle dataset CSV files under ./data."
+        "Toy demo mode: using a tiny synthetic dataset and content-only recommendations. "
+        "For hybrid recommendations, provide Kaggle dataset CSV files under ./data."
     )
     toy_anime = pd.DataFrame(
         {
@@ -369,6 +372,9 @@ else:
     cache = fit_content_model(toy_anime)
     user_id = st.number_input("User ID (toy)", value=10, min_value=1, step=1)
     if st.button("Recommend (toy)"):
-        recs, used = recommend_content_only(user_id, toy_anime, toy_ratings, cache)
+        recs, used = recommend_content_only(
+            user_id, toy_anime, toy_ratings, cache,
+            top_n=top_n, like_threshold=like_threshold,
+        )
         st.caption(f"Strategy: {used}")
         st.dataframe(recs[["MAL_ID", "Name", "Genres", "Score", "Members"]])

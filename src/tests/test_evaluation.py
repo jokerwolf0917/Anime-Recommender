@@ -1,6 +1,6 @@
 
 import numpy as np
-from evaluation import precision_at_n, recall_at_n, hit_ratio_at_n, ndcg_at_n
+from src.evaluation import precision_at_n, recall_at_n, hit_ratio_at_n, ndcg_at_n
 
 def test_metrics_small():
     recommended = [1,2,3,4,5]
