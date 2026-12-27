@@ -66,14 +66,28 @@ def merge_synopsis_robust(anime_df: pd.DataFrame, syn_df: pd.DataFrame) -> pd.Da
 
     if synopsis_col is not None:
         keep_cols.append(synopsis_col)
-        rename_map[synopsis_col] = "synopsis"
+        rename_map[synopsis_col] = "__synopsis_from_file"
 
     if "Genres" in syn_df.columns:
         keep_cols.append("Genres")
         rename_map["Genres"] = "Genres_syn"
 
-    syn_small = syn_df[keep_cols].rename(columns=rename_map)
-    merged = merged.merge(syn_small, on="MAL_ID", how="left")
+    syn_small = syn_df[keep_cols].rename(columns=rename_map).copy()
+    # One metadata row per item; repeated synopsis records must not expand
+    # the catalogue or cause duplicate ranked recommendations.
+    if "__synopsis_from_file" in syn_small:
+        syn_small["__synopsis_from_file"] = syn_small["__synopsis_from_file"].map(
+            lambda value: _safe_text(value) or np.nan
+        )
+    for col in ("Genres_syn",):
+        if col in syn_small:
+            syn_small[col] = syn_small[col].map(lambda value: _safe_text(value) or np.nan)
+    syn_small = syn_small.groupby("MAL_ID", as_index=False, sort=False).first()
+    merged = merged.merge(syn_small, on="MAL_ID", how="left", validate="many_to_one")
+    if "__synopsis_from_file" in merged:
+        supplied = merged.pop("__synopsis_from_file")
+        existing = merged.get("synopsis", pd.Series("", index=merged.index))
+        merged["synopsis"] = supplied.combine_first(existing)
 
     if "Genres_syn" in merged.columns:
         if "Genres" in merged.columns:

@@ -3,7 +3,7 @@ from surprise import Dataset, Reader, KNNBasic
 class CFRecommender:
     def __init__(self, k=40):
         self.sim_options = {'name': 'cosine', 'user_based': False, 'min_support': 3}
-        self.algo = KNNBasic(k=k, sim_options=self.sim_options)
+        self.algo = KNNBasic(k=k, sim_options=self.sim_options, verbose=False)
 
     def fit(self, ratings_df):
         reader = Reader(rating_scale=(1, 10))
